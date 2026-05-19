@@ -23,7 +23,14 @@ def get_openai_client(tool=None) -> OpenAI:
         if creds:
             return OpenAI(api_key=creds[0], base_url=creds[1])
     import os
-    api_key = os.getenv("OPENAI_API_KEY")
+
+    api_key = os.getenv("_DIRECT_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
     if not api_key:
-        raise RuntimeError("OPENAI_API_KEY environment variable is required")
-    return OpenAI(api_key=api_key)
+        raise RuntimeError(
+            "No API key configured. Set OPENAI_API_KEY or OPENCODE_API_KEY."
+        )
+    kwargs: dict = {"api_key": api_key}
+    base = os.getenv("OPENAI_BASE_URL", "")
+    if base and not os.getenv("_DIRECT_OPENAI_API_KEY"):
+        kwargs["base_url"] = base
+    return OpenAI(**kwargs)
