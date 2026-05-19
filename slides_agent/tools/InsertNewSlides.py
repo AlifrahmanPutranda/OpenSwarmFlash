@@ -75,9 +75,13 @@ class _CodexResponsesModel:
             from dataclasses import replace
 
             class _Impl(OpenAIResponsesModel):
-                async def _fetch_response(self, system_instructions, input, model_settings, *args, **kwargs):
+                async def _fetch_response(
+                    self, system_instructions, input, model_settings, *args, **kwargs
+                ):
                     model_settings = replace(model_settings, truncation=None)
-                    return await super()._fetch_response(system_instructions, input, model_settings, *args, **kwargs)
+                    return await super()._fetch_response(
+                        system_instructions, input, model_settings, *args, **kwargs
+                    )
 
             cls._cls = _Impl
         return cls._cls
@@ -108,8 +112,10 @@ async def _agent_get_response(agent: Agent, prompt: str, *, use_stream: bool = F
                 if result is not None:
                     result.final_output = assembled
                 else:
+
                     class _R:
                         final_output = assembled
+
                     result = _R()
             except Exception:
                 pass
@@ -134,6 +140,8 @@ def _make_planner_agent(tool=None) -> "tuple[Agent, bool]":
     else:
         from agents import OpenAIResponsesModel
         from openai import AsyncOpenAI
+        import os as _os
+
         caller_client = tool and _get_caller_openai_client(tool)
         if caller_client:
             # Create a fresh client with the same credentials — the caller's client is
@@ -143,8 +151,14 @@ def _make_planner_agent(tool=None) -> "tuple[Agent, bool]":
                 base_url=str(caller_client.base_url),
             )
         else:
-            client = AsyncOpenAI()
-        is_codex = bool(caller_client and not str(caller_client.base_url).startswith("https://api.openai.com"))
+            client = AsyncOpenAI(
+                api_key=_os.getenv("OPENAI_API_KEY"),
+                base_url=_os.getenv("OPENAI_BASE_URL", "https://opencode.ai/zen/go/v1"),
+            )
+        is_codex = bool(
+            caller_client
+            and not str(caller_client.base_url).startswith("https://api.openai.com")
+        )
         if is_codex:
             model = _CodexResponsesModel(model=_PLANNER_MODEL_OAI, openai_client=client)
         else:
@@ -176,6 +190,7 @@ def _run_awaitable(awaitable):
             box["result"] = asyncio.run(awaitable)
         except BaseException as exc:  # noqa: BLE001
             import traceback
+
             err["error"] = exc
             err["tb"] = traceback.format_exc()
 
@@ -413,7 +428,9 @@ class InsertNewSlides(BaseTool):
         try:
             plan_obj = _PlanResponse.model_validate(json.loads(plan_text))
         except (json.JSONDecodeError, ValidationError) as exc:
-            return f"❌ Outline generation failed: planner returned invalid JSON ({exc})."
+            return (
+                f"❌ Outline generation failed: planner returned invalid JSON ({exc})."
+            )
 
         # Write blank slide placeholders (no content generation here)
         created: list[str] = []
@@ -458,14 +475,24 @@ class InsertNewSlides(BaseTool):
             if len(step_rows) == 1:
                 row = step_rows[0]
                 dep = row.get("depends_on")
-                note = f" — create after slide {dep} is generated" if dep is not None else ""
+                note = (
+                    f" — create after slide {dep} is generated"
+                    if dep is not None
+                    else ""
+                )
                 lines.append(f"Step {step_num}: Create page {pages}{prev}{note}")
             else:
                 lines.append(f"Step {step_num}: Create pages {pages} IN PARALLEL{prev}")
                 lines.append("These pages can be created simultaneously:")
                 for row in step_rows:
-                    tag = "creates new template" if row["template_status"] == "new" else "uses existing template"
-                    lines.append(f"- Page {row['page']}: '{row['template_key']}' ({tag})")
+                    tag = (
+                        "creates new template"
+                        if row["template_status"] == "new"
+                        else "uses existing template"
+                    )
+                    lines.append(
+                        f"- Page {row['page']}: '{row['template_key']}' ({tag})"
+                    )
             lines.append("")
 
         lines.extend(
@@ -479,8 +506,8 @@ class InsertNewSlides(BaseTool):
         )
         return "\n".join(lines)
 
+
 if __name__ == "__main__":
-    
     agent = InsertNewSlides(
         project_name="test",
         task_brief="Create a presentation about the benefits of using AI",

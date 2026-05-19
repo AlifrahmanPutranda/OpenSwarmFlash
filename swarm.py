@@ -23,13 +23,31 @@ if os.getenv("OPENCODE_API_KEY"):
     os.environ["OPENAI_BASE_URL"] = os.getenv(
         "OPENCODE_BASE_URL", "https://opencode.ai/zen/go/v1"
     )
+    _diag_base = os.environ.get("OPENAI_BASE_URL", "(not set)")
+    _diag_provider = "OpenCode"
+else:
+    _diag_base = (
+        os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1 (default)"
+    )
+    _diag_provider = "OpenAI" if os.getenv("OPENAI_API_KEY") else "unknown (no key)"
+if (
+    not os.getenv("OPENCODE_API_KEY")
+    and not os.getenv("OPENAI_API_KEY")
+    and not os.getenv("ANTHROPIC_API_KEY")
+    and not os.getenv("GOOGLE_API_KEY")
+):
+    print(
+        "WARNING: No API key configured! Set OPENCODE_API_KEY or another provider in .env"
+    )
 
 apply_utf8_file_read_patch()
 apply_dual_comms_patch()
 apply_file_attachment_reference_patch()
 apply_ipython_composio_context_patch()
 
-_tracing_key = os.getenv("_DIRECT_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
+# Tracing must always use a REAL OpenAI key — never send the OpenCode key
+# to OpenAI's trace ingestion endpoint (which would reject it as invalid).
+_tracing_key = os.getenv("_DIRECT_OPENAI_API_KEY")
 if _tracing_key:
     set_tracing_export_api_key(_tracing_key)
 else:
