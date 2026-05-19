@@ -45,6 +45,14 @@ apply_dual_comms_patch()
 apply_file_attachment_reference_patch()
 apply_ipython_composio_context_patch()
 
+# ── Patch: tell the AgentSwarm CLI to use our model, not "agency-swarm/default" ─
+try:
+    import agency_swarm.ui.demos.agentswarm_cli as _swarm_cli
+
+    _swarm_cli._MODEL = os.environ.get("DEFAULT_MODEL", "gpt-5.2")
+except Exception:
+    pass
+
 # Tracing must always use a REAL OpenAI key — never send the OpenCode key
 # to OpenAI's trace ingestion endpoint (which would reject it as invalid).
 _tracing_key = os.getenv("_DIRECT_OPENAI_API_KEY")
