@@ -48,6 +48,7 @@ apply_ipython_composio_context_patch()
 # ── Patch: tell the AgentSwarm CLI to use our model, not "agency-swarm/default" ─
 try:
     import agency_swarm.ui.demos.agentswarm_cli as _swarm_cli
+    from config import get_agent_model as _get_agent_model
 
     _swarm_cli._MODEL = os.environ.get("DEFAULT_MODEL", "gpt-5.2")
 except Exception:

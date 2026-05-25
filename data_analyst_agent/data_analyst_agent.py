@@ -9,7 +9,7 @@ from agency_swarm.tools import (
 )
 from shared_tools import CopyFile, ExecuteTool, FindTools, ManageConnections, SearchTools
 
-from config import get_default_model, is_openai_provider
+from config import get_agent_model, is_openai_provider
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 instructions_path = os.path.join(current_dir, "instructions.md")
@@ -20,7 +20,7 @@ def create_data_analyst() -> Agent:
         description="Advanced data analytics agent that generates charts and provides actionable insights.",
         instructions=instructions_path,
         tools_folder=os.path.join(current_dir, "tools"),
-        model=get_default_model(),
+        model=get_agent_model("DATA_ANALYST"),
         tools=[
             WebSearchTool(),
             PersistentShellTool,

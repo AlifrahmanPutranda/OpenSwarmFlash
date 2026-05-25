@@ -1,10 +1,14 @@
-"""OpenCode Go model discovery — fetch model list from API or use static fallback."""
+"""OpenCode Go model discovery — fetch model list from API or use static fallback.
+
+Models are tagged with capability flags so the system can automatically
+route each agent to the best model for its task.
+"""
 
 from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
@@ -16,28 +20,142 @@ class OpenCodeModel:
     name: str
     provider: str
     compatible: bool  # True = OpenAI-compatible, False = Anthropic-compatible
+    capabilities: set[str] = field(default_factory=lambda: {"text"})
 
     @property
     def model_id(self) -> str:
         return self.id
 
+    @property
+    def is_multimodal(self) -> bool:
+        """Whether this model supports vision/image inputs."""
+        return "vision" in self.capabilities or "multimodal" in self.capabilities
 
-# Static fallback list — used when the API is unreachable
+    @property
+    def is_fast(self) -> bool:
+        """Whether this model is optimized for speed."""
+        return "fast" in self.capabilities
+
+    @property
+    def is_reasoning(self) -> bool:
+        """Whether this model has strong reasoning capabilities."""
+        return "reasoning" in self.capabilities
+
+
+# ── Static model registry ────────────────────────────────────────────────
+# Capability tags:
+#   text       — basic text chat completions (all models have this)
+#   vision     — can process/understand images (multimodal input)
+#   multimodal — full multimodal (vision + audio + other modalities)
+#   reasoning  — strong chain-of-thought / deep reasoning
+#   fast       — optimized for low-latency responses
+#
 # Sourced from: https://opencode.ai/docs/go/
 OPCODE_GO_MODELS: list[OpenCodeModel] = [
-    OpenCodeModel("glm-5.1", "GLM-5.1", "Zhipu AI", True),
-    OpenCodeModel("glm-5", "GLM-5", "Zhipu AI", True),
-    OpenCodeModel("kimi-k2.6", "Kimi K2.6", "Moonshot AI", True),
-    OpenCodeModel("kimi-k2.5", "Kimi K2.5", "Moonshot AI", True),
-    OpenCodeModel("mimo-v2.5-pro", "MiMo-V2.5-Pro", "Moonshot AI", True),
-    OpenCodeModel("mimo-v2.5", "MiMo-V2.5", "Moonshot AI", True),
-    OpenCodeModel("minimax-m2.7", "MiniMax M2.7", "MiniMax", False),
-    OpenCodeModel("minimax-m2.5", "MiniMax M2.5", "MiniMax", False),
-    OpenCodeModel("qwen3.6-plus", "Qwen3.6 Plus", "Alibaba", True),
-    OpenCodeModel("qwen3.5-plus", "Qwen3.5 Plus", "Alibaba", True),
-    OpenCodeModel("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek", True),
-    OpenCodeModel("deepseek-v4-flash", "DeepSeek V4 Flash", "DeepSeek", True),
+    # ── Multimodal (vision-capable) ──
+    OpenCodeModel("glm-5.1", "GLM-5.1", "Zhipu AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("glm-5", "GLM-5", "Zhipu AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("kimi-k2.6", "Kimi K2.6", "Moonshot AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("kimi-k2.5", "Kimi K2.5", "Moonshot AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("mimo-v2.5-pro", "MiMo-V2.5-Pro", "Moonshot AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("mimo-v2.5", "MiMo-V2.5", "Moonshot AI", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("qwen3.6-plus", "Qwen3.6 Plus", "Alibaba", True, {"text", "vision", "multimodal", "reasoning"}),
+    OpenCodeModel("qwen3.5-plus", "Qwen3.5 Plus", "Alibaba", True, {"text", "vision", "multimodal", "reasoning"}),
+    # ── Text-only (non-multimodal) strong reasoning ──
+    OpenCodeModel("deepseek-v4-pro", "DeepSeek V4 Pro", "DeepSeek", True, {"text", "reasoning"}),
+    OpenCodeModel("deepseek-v4-flash", "DeepSeek V4 Flash", "DeepSeek", True, {"text", "fast"}),
+    # ── Anthropic-compatible (text-only, separate client) ──
+    OpenCodeModel("minimax-m2.7", "MiniMax M2.7", "MiniMax", False, {"text"}),
+    OpenCodeModel("minimax-m2.5", "MiniMax M2.5", "MiniMax", False, {"text"}),
 ]
+
+
+# ── Capability-based model selection ──────────────────────────────────────
+
+
+def get_models_by_capability(
+    models: list[OpenCodeModel] | None = None,
+    *,
+    required_capabilities: set[str] | None = None,
+) -> list[OpenCodeModel]:
+    """Filter models that have ALL of the required capabilities."""
+    if models is None:
+        models = OPCODE_GO_MODELS
+    if not required_capabilities:
+        return list(models)
+    return [m for m in models if required_capabilities.issubset(m.capabilities)]
+
+
+def find_model(
+    model_id: str,
+    models: list[OpenCodeModel] | None = None,
+) -> OpenCodeModel | None:
+    """Find a model by its ID."""
+    if models is None:
+        models = OPCODE_GO_MODELS
+    for m in models:
+        if m.id == model_id:
+            return m
+    return None
+
+
+def suggest_model_for_agent(
+    agent_type: str,
+    *,
+    prefer_fast: bool = True,
+) -> str | None:
+    """Suggest the best OpenCode Go model for a given agent type.
+
+    Agent types and their recommended models:
+    - 'orchestrator':     fast text-only (deepseek-v4-flash)
+    - 'general':          fast text-only (deepseek-v4-flash)
+    - 'deep_research':    reasoning text-only (deepseek-v4-pro)
+    - 'data_analyst':     fast text-only (deepseek-v4-flash)
+    - 'docs':             fast text-only (deepseek-v4-flash)
+    - 'slides':           multimodal (qwen3.6-plus) — needs vision
+    - 'image_generation': multimodal (qwen3.6-plus) — needs vision
+    - 'video_generation': multimodal (qwen3.6-plus) — needs vision
+
+    Returns the model ID or None if no suitable model found.
+    """
+    agent_type = agent_type.lower().replace(" ", "_")
+
+    # Agents that need multimodal/vision
+    vision_agents = {"slides", "image_generation", "video_generation"}
+    # Agents that need strong reasoning
+    reasoning_agents = {"deep_research", "orchestrator", "data_analyst"}
+
+    candidates = OPCODE_GO_MODELS
+
+    if agent_type in vision_agents:
+        candidates = get_models_by_capability(candidates, required_capabilities={"vision"})
+        # Prefer qwen3.6-plus for vision tasks
+        for m in candidates:
+            if "qwen3.6-plus" in m.id:
+                return m.id
+        return candidates[0].id if candidates else None
+
+    if agent_type in reasoning_agents and not prefer_fast:
+        candidates = get_models_by_capability(candidates, required_capabilities={"reasoning"})
+        # Exclude vision models for text-only tasks
+        non_vision = [m for m in candidates if not m.is_multimodal]
+        if non_vision:
+            # Prefer deepseek-v4-pro
+            for m in non_vision:
+                if "deepseek-v4-pro" in m.id:
+                    return m.id
+            return non_vision[0].id
+        return candidates[0].id if candidates else None
+
+    # Default: fast text-only
+    fast_models = [m for m in candidates if m.is_fast]
+    if fast_models:
+        return fast_models[0].id
+    text_only = [m for m in candidates if not m.is_multimodal]
+    return text_only[0].id if text_only else (candidates[0].id if candidates else None)
+
+
+# ── API interaction ──────────────────────────────────────────────────────
 
 
 def get_default_base_url() -> str:
@@ -99,6 +217,7 @@ def fetch_opencode_models(
                     or entry.get("owned_by")
                     or "unknown",
                     compatible=compatible,
+                    capabilities={"text"},
                 )
             )
 
@@ -117,6 +236,7 @@ def format_model_list(
     models: list[OpenCodeModel] | None = None,
     *,
     show_compatibility: bool = True,
+    show_capabilities: bool = True,
 ) -> str:
     """Format model list as a human-readable string."""
     if models is None:
@@ -124,11 +244,18 @@ def format_model_list(
     lines = ["Available OpenCode Go models:", ""]
     for m in models:
         tag = " [OK]" if m.compatible else " [ANTHROPIC]"
-        lines.append(f"  {m.id:24s}  {m.name:20s}  [{m.provider}]{tag}")
+        caps = ""
+        if show_capabilities and m.capabilities != {"text"}:
+            caps = f"  [{', '.join(sorted(m.capabilities - {'text'}))}]"
+        lines.append(f"  {m.id:24s}  {m.name:20s}  [{m.provider}]{tag}{caps}")
     lines.extend(
         [
             "",
             "Set DEFAULT_MODEL to the model ID (e.g. 'deepseek-v4-flash').",
+            "Set AGENT_<NAME>_MODEL to override per agent (e.g. AGENT_SLIDES_MODEL=qwen3.6-plus).",
+            "",
+            "Capability tags: vision=can see/process images, multimodal=full multimodal input,",
+            "reasoning=strong deep reasoning, fast=low-latency responses",
             "[OK] = OpenAI-compatible (works with current setup)",
             "[ANTHROPIC] = Anthropic-compatible (needs separate client config)",
         ]
@@ -172,6 +299,9 @@ def select_model_interactive(
         label = f"{m.name:22s}  ({m.provider})"
         if not m.compatible:
             label += "  ⚠"
+        if m.capabilities != {"text"}:
+            caps = ", ".join(sorted(m.capabilities - {"text"}))
+            label += f"  [{caps}]"
         choices.append(Choice(title=label, value=m))
 
     selected = questionary.select(prompt, choices=choices, style=_style).ask()
@@ -189,8 +319,11 @@ def _fallback_console_select(
     _console.print(f"\n[bold]{prompt}[/bold]")
     for i, m in enumerate(models, 1):
         tag = "" if m.compatible else " (⚠ Anthropic)"
+        caps = ""
+        if m.capabilities != {"text"}:
+            caps = f" [{', '.join(sorted(m.capabilities - {'text'}))}]"
         _console.print(
-            f"  [cyan]{i}.[/cyan] {m.id:24s}  {m.name:20s}  [{m.provider}]{tag}"
+            f"  [cyan]{i}.[/cyan] {m.id:24s}  {m.name:20s}  [{m.provider}]{tag}{caps}"
         )
     while True:
         raw = input("Enter number (or press Enter to skip): ").strip()

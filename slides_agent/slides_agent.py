@@ -6,7 +6,7 @@ from pathlib import Path
 from virtual_assistant.tools.ReadFile import ReadFile
 from shared_tools.CopyFile import CopyFile
 
-from config import get_default_model, is_openai_provider
+from config import get_agent_model, is_openai_provider
 
 # Import slide tools
 from .tools import (
@@ -55,8 +55,6 @@ def create_slides_agent() -> Agent:
         name="Slides Agent",
         description="PowerPoint presentation specialist for creating, editing, and analyzing .pptx files",
         instructions=_build_instructions(),
-        # files_folder=os.path.join(current_dir, "files"),
-        # tools_folder=os.path.join(current_dir, "tools"),
         tools=[
             # Slide creation and management: InsertNewSlides then ModifySlide
             InsertNewSlides,
@@ -88,7 +86,7 @@ def create_slides_agent() -> Agent:
             ReadFile,
             WebSearchTool(search_context_size="high"),
         ],
-        model=get_default_model(),
+        model=get_agent_model("SLIDES"),
         model_settings=ModelSettings(
             reasoning=Reasoning(effort="high", summary="auto") if is_openai_provider() else None,
             verbosity="medium" if is_openai_provider() else None,
