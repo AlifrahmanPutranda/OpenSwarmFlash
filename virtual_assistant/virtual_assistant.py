@@ -7,7 +7,7 @@ from agency_swarm.tools import (
 from openai.types.shared import Reasoning
 from dotenv import load_dotenv
 
-from config import get_default_model, is_openai_provider
+from config import get_agent_model, is_openai_provider
 from shared_tools import CopyFile, ExecuteTool, FindTools, ManageConnections, SearchTools
 
 load_dotenv()
@@ -23,7 +23,7 @@ def create_virtual_assistant() -> Agent:
         instructions="./instructions.md",
         files_folder="./files",
         tools_folder="./tools",
-        model=get_default_model(),
+        model=get_agent_model("GENERAL"),
         model_settings=ModelSettings(
             reasoning=Reasoning(effort="medium", summary="auto") if is_openai_provider() else None,
             response_include=["web_search_call.action.sources"] if is_openai_provider() else None,

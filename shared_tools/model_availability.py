@@ -9,11 +9,25 @@ from dotenv import load_dotenv
 
 from shared_tools.openai_client_utils import get_caller_openai_credentials
 
+_OPENCODE_OVERRIDES = ("OPENAI_API_KEY", "OPENAI_BASE_URL", "_DIRECT_OPENAI_API_KEY")
+
 
 def _refresh_runtime_env() -> None:
-    """Reload add-on keys written through the TUI into the running process."""
+    """Reload add-on keys written through the TUI into the running process.
+
+    Preserves any programmatic overrides set by swarm.py for the OpenCode Go
+    provider so they aren't clobbered by a subsequent load_dotenv call.
+    """
+    _saved = {}
+    if os.getenv("OPENCODE_API_KEY"):
+        for _k in _OPENCODE_OVERRIDES:
+            _v = os.environ.get(_k)
+            if _v:
+                _saved[_k] = _v
     load_dotenv(dotenv_path=Path.cwd() / ".env", override=True)
     load_dotenv(override=True)
+    for _k, _v in _saved.items():
+        os.environ[_k] = _v
 
 
 def _configured(value: bool) -> str:
@@ -25,11 +39,16 @@ def direct_openai_available(tool=None) -> bool:
 
     Browser/Codex auth supplies an OpenAI-compatible client, but media endpoints
     such as Images and Videos are not supported through that base URL.
+
+    When OpenCode Go is active, returns True only if a separate direct
+    OpenAI API key (``_DIRECT_OPENAI_API_KEY``) is available.
     """
     _refresh_runtime_env()
     creds = get_caller_openai_credentials(tool) if tool is not None else None
     if creds:
         return creds[1].startswith("https://api.openai.com")
+    if os.getenv("OPENCODE_API_KEY"):
+        return bool(os.getenv("_DIRECT_OPENAI_API_KEY"))
     return bool(os.getenv("OPENAI_API_KEY"))
 
 
@@ -43,7 +62,9 @@ def fal_available() -> bool:
     return bool(os.getenv("FAL_KEY"))
 
 
-def image_model_availability_message(tool=None, *, failed_requirement: str | None = None) -> str:
+def image_model_availability_message(
+    tool=None, *, failed_requirement: str | None = None
+) -> str:
     lines = []
     if failed_requirement:
         lines.append(f"{failed_requirement}")
@@ -62,7 +83,9 @@ def image_model_availability_message(tool=None, *, failed_requirement: str | Non
     return "\n".join(lines)
 
 
-def video_model_availability_message(tool=None, *, failed_requirement: str | None = None) -> str:
+def video_model_availability_message(
+    tool=None, *, failed_requirement: str | None = None
+) -> str:
     lines = []
     if failed_requirement:
         lines.append(f"{failed_requirement}")

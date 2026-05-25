@@ -1,21 +1,22 @@
 <div align="center">
 
-# 🚀 OpenSwarm
+# 🚀 OpenSwarmFlash
 
 ![OpenSwarm](assets/new-framework.jpg)
 
 </div>
 
-**The fully open-source multi-agent system that does everything Claude Code can't.**
+**Advanced fork of OpenSwarm — with OpenCode Go support, dynamic model selection, and more.**
 
 Create polished slide decks, research reports, data visualizations, documents, images, and videos — all from a single prompt in your terminal. No platform, no UI, no setup hassles.
 
 ✨ **One prompt → Complete deliverables**<br>
 🎯 **8 specialized agents working together**<br>
 ⚡ **Install in 30 seconds, running in 60**<br>
+🔧 **OpenCode Go subscription support** — 12+ models, one API<br>
 🔧 **100% customizable and forkable**<br>
 
-Built on [Agency Swarm](https://github.com/VRSEN/agency-swarm) — the framework powering real AI swarms.<br>
+Based on [OpenSwarm](https://github.com/VRSEN/OpenSwarm) · Built on [Agency Swarm](https://github.com/VRSEN/agency-swarm)<br>
 
 ---
 
@@ -47,7 +48,7 @@ Connect to 10,000+ external services (Gmail, Slack, GitHub, HubSpot) via Composi
 
 | Agent                      | What it does                                                                                                                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Orchestrator**           | Routes every user request to the right specialist(s). Never answers directly — pure coordination.                                                                                            |
+| **Orchestrator**           | Routes every user request to the right specialist(s). Never answers directly — pure coordination. Also handles `/models` to list available models.                                            |
 | **Virtual Assistant**      | Handles everyday tasks: writing, scheduling, messaging, task management. Gains 10,000+ external integrations via [Composio](https://composio.dev) (Gmail, Slack, GitHub, HubSpot, and more). |
 | **Deep Research**          | Conducts comprehensive, evidence-based web research with citations and balanced analysis.                                                                                                    |
 | **Data Analyst**           | Analyses structured data, builds charts, runs statistical models — all inside an isolated IPython kernel.                                                                                    |
@@ -76,8 +77,8 @@ That's it! The setup wizard handles everything: authentication, dependencies, an
 Fork this repo and create your own specialized AI team in minutes:
 
 ```bash
-git clone https://github.com/VRSEN/openswarm.git
-cd openswarm
+git clone https://github.com/AlifrahmanPutranda/OpenSwarmFlash.git
+cd OpenSwarmFlash
 ```
 
 Then tell **Claude Code**, **Cursor**, or **Codex**:
@@ -99,8 +100,23 @@ The setup wizard walks you through everything, but you'll need at least one of t
 
 **Required (choose one):**
 
-- `OPENAI_API_KEY` - For GPT 5.5 and Sora video generation
-- `ANTHROPIC_API_KEY` - For Claude models
+| Provider | Env Variable | Default Model |
+|---|---|---|
+| OpenAI | `OPENAI_API_KEY` | `gpt-5.2` |
+| Anthropic | `ANTHROPIC_API_KEY` | `claude-sonnet-4-6` (via LiteLLM) |
+| Google Gemini | `GOOGLE_API_KEY` | `gemini-3-flash` (via LiteLLM) |
+| **OpenCode Go** | `OPENCODE_API_KEY` | Interactive `/models` picker |
+
+**OpenCode Go** is a low-cost subscription ($5 first month, then $10/month) that gives you access to 12+ open-source coding models through a single API. Models include DeepSeek V4 Pro/Flash, Qwen3.5/3.6 Plus, Kimi K2.5/K2.6, GLM-5/5.1, MiMo-V2.5 (Pro), and MiniMax M2.5/M2.7.
+
+```bash
+# .env
+OPENCODE_API_KEY=op-...
+OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1
+DEFAULT_MODEL=deepseek-v4-flash
+```
+
+When using OpenCode Go, run `/models` in the TUI or select a model during setup to see the full list and pick your preferred model.
 
 **Optional superpowers:**
 
@@ -153,6 +169,7 @@ python server.py           # Runs on localhost:8080
 - **Multi-agent framework:** [Agency Swarm](https://github.com/VRSEN/agency-swarm)
 - **Terminal UI for Agency Swarm:** [AgentSwarm](https://github.com/VRSEN/agentswarm-cli) (OpenCode-based TUI)
 - **External integrations:** [Composio](https://composio.dev)
+- **OpenCode Go docs:** [opencode.ai/docs/go/](https://opencode.ai/docs/go/)
 
 ## Star History
 
@@ -160,15 +177,24 @@ python server.py           # Runs on localhost:8080
 
 ---
 
-## 👥 Team
+## 🔗 About This Fork
 
-- **Artemii Shatokhin** — Built the core OpenSwarm agent team: the specialist agents, orchestration layer, shared tools, and runtime integrations. ([GitHub](https://github.com/ArtemShatokhin))
-- **Nick Bobrowski** — Built the foundation OpenSwarm builds on: Agency Swarm and the AgentSwarm CLI/TUI, an OpenCode-based terminal experience customized for Agency Swarm. ([GitHub](https://github.com/nicko-ai))
+**OpenSwarmFlash** is a fork of [OpenSwarm](https://github.com/VRSEN/OpenSwarm) with enhancements and new features:
+
+- 🚀 **OpenCode Go subscription support** — Use 12+ open-source models (DeepSeek, Qwen, Kimi, GLM, MiMo, MiniMax) through a single low-cost API
+- 🎯 **Dynamic model selection** — Interactive `/models` picker during setup and in the TUI
+- 🔧 **Additional provider flexibility** — Works alongside or as a replacement for OpenAI/Anthropic/Google
+
+**Maintainer:** [@AlifrahmanPutranda](https://github.com/AlifrahmanPutranda/OpenSwarmFlash)
+
+Original OpenSwarm was built by:
+- **Artemii Shatokhin** ([GitHub](https://github.com/ArtemShatokhin))
+- **Nick Bobrowski** ([GitHub](https://github.com/nicko-ai))
+
+Built on [Agency Swarm](https://github.com/VRSEN/agency-swarm) — the multi-agent framework powering AI swarms.
 
 ---
 
 ## 📄 License
 
 MIT — see [LICENSE](LICENSE).
-
-**Built with ❤️ by the team behind [Agency Swarm](https://github.com/VRSEN/agency-swarm)**

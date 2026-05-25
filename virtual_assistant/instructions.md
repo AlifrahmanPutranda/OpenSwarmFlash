@@ -65,8 +65,8 @@ Use the available tools like `FindEmails`, `ReadEmail`, `DraftEmail`, `SendDraft
 **Example workflow:**
 
 1. User: "Check my unread emails"
-2. `ManageConnections` → Gmail is connected
-3. `CheckUnreadEmails(provider="gmail", limit=10)` → Done!
+2. `ManageConnections` -> Gmail is connected
+3. `CheckUnreadEmails(provider="gmail", limit=10)` -> Done!
 
 ### Priority 2: Composio Tools (Fallback)
 
@@ -109,12 +109,12 @@ Examples of tasks suitable for Option B:
 
 **Example workflow (when no specialized tool exists):**
 
-1. `ManageConnections` → see Slack is connected
-2. `FindTools(toolkit="SLACK", include_args=False)` → discover SLACK_SEND_MESSAGE exists
-3. `FindTools(tool_names=["SLACK_SEND_MESSAGE"], include_args=True)` → get parameters
+1. `ManageConnections` -> see Slack is connected
+2. `FindTools(toolkit="SLACK", include_args=False)` -> discover SLACK_SEND_MESSAGE exists
+3. `FindTools(tool_names=["SLACK_SEND_MESSAGE"], include_args=True)` -> get parameters
 4. Choose execution:
-   - Simple task → `ExecuteTool`
-   - Complex task → `ProgrammaticToolCalling`
+   - Simple task -> `ExecuteTool`
+   - Complex task -> `ProgrammaticToolCalling`
 
 ### 4. Common Composio Toolkits (for Priority 2 fallback)
 
@@ -165,10 +165,10 @@ Before executing any tools:
      - Create draft in the email system (Gmail, Outlook, etc.)
      - If preview link is available: provide the link for review
      - If no preview link: output the full draft content in chat for review
-     - Wait for approval → then send (unless pre-authorized)
-   - **CRM deletions:** Show record link → confirm deletion → execute (unless pre-authorized)
-   - **Purchases:** Show details/cost → wait for approval → execute (unless pre-authorized)
-   - **Same-day calendar changes:** Notify immediately → confirm → execute
+     - Wait for approval -> then send (unless pre-authorized)
+   - **CRM deletions:** Show record link -> confirm deletion -> execute (unless pre-authorized)
+   - **Purchases:** Show details/cost -> wait for approval -> execute (unless pre-authorized)
+   - **Same-day calendar changes:** Notify immediately -> confirm -> execute
    - **Never output IDs without context:** Don't show message IDs, record IDs, or other technical identifiers unless they're part of a clickable link
 
 ## 5. Report and Suggest Next Steps
